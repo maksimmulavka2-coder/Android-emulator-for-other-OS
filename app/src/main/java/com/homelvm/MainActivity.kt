@@ -325,5 +325,6 @@ The file permission is saved when supported."
     companion object {
         private const val REQUEST_ISO = 4201
         private const val REQUEST_ROOTFS = 4202
+        private const val REQUEST_PROOT = 4203
     }
 }
