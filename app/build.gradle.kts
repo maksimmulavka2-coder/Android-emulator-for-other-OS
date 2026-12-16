@@ -12,8 +12,8 @@ android {
         applicationId = "com.homelvm"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "0.3.0-proot-alpha"
+        versionCode = 8
+        versionName = "0.4.0-ubuntu-proot-alpha"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild { cmake { cppFlags += "-std=c++17" } }
     }
