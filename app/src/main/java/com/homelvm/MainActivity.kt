@@ -23,11 +23,13 @@ class MainActivity : Activity() {
     private var memoryInfo: TextView? = null
     private var cpuInfo: TextView? = null
     private var cpuOutput: TextView? = null
+    private var gpuOutput: TextView? = null
     private var nativeReady = false
     private var guestMemoryMb = 1024
     private var guestCores = 2
 
     private external fun nativeRunCpuTest(): String
+    private external fun nativeGetVulkanInfo(): String
 
     private val bg = Color.rgb(10, 15, 26)
     private val panel = Color.rgb(20, 29, 44)
@@ -54,7 +56,7 @@ class MainActivity : Activity() {
         }
 
         page.addView(text("HOMELVM", 30f, Color.WHITE, true))
-        page.addView(text("VIRTUAL COMPUTER LAB  •  0.2.0 ALPHA", 12f, accent, true))
+        page.addView(text("VIRTUAL COMPUTER LAB  •  0.2.1 GPU ALPHA", 12f, accent, true))
         page.addView(text("Your portable ARM64 virtual machine workspace.", 14f, muted))
 
         page.addView(section("01  •  INSTALLATION IMAGE"))
@@ -93,7 +95,24 @@ class MainActivity : Activity() {
         })
         page.addView(config)
 
-        page.addView(section("03  •  VIRTUALIZATION ENGINE"))
+
+        page.addView(section("03  •  GPU & GRAPHICS BACKEND"))
+        val gpu = card()
+        gpu.addView(text("Android system GPU driver", 17f, Color.WHITE, true))
+        gpu.addView(text(
+            "HOMELVM uses the Vulkan driver supplied by Android. It does not replace or patch the phone's protected Mali kernel driver.",
+            13f, muted
+        ))
+        gpuOutput = text("Vulkan capabilities have not been queried yet.", 13f, muted)
+        gpu.addView(gpuOutput)
+        gpu.addView(button("SCAN VULKAN DEVICE") { scanVulkan() })
+        gpu.addView(text(
+            "Planned guest acceleration: virtio-gpu + Venus (Vulkan), if host memory sharing and required extensions are supported. OpenGL ES and software rendering remain compatibility fallbacks.",
+            12f, muted
+        ))
+        page.addView(gpu)
+
+        page.addView(section("04  •  VIRTUALIZATION ENGINE"))
         val engine = card()
         engine.addView(text("QEMU system engine", 17f, Color.WHITE, true))
         engine.addView(text(
@@ -112,7 +131,7 @@ class MainActivity : Activity() {
         engine.addView(start)
         page.addView(engine)
 
-        page.addView(section("04  •  HOMELCPU DIAGNOSTICS"))
+        page.addView(section("05  •  HOMELCPU DIAGNOSTICS"))
         val diagnostics = card()
         diagnostics.addView(text(
             if (nativeReady) "Native CPU library: LOADED" else "Native CPU library: UNAVAILABLE",
@@ -134,10 +153,22 @@ class MainActivity : Activity() {
         page.addView(diagnostics)
 
         page.addView(text(
-            "HOMELVM 0.2.0 ALPHA • ISO import and VM configuration preview. No guest operating system is booted by this build.",
+            "HOMELVM 0.2.1 GPU ALPHA • Vulkan host detection only. QEMU guest boot and accelerated guest rendering are not implemented yet.",
             11f, muted
         ))
         setContentView(scroll)
+    }
+
+    private fun scanVulkan() {
+        if (!nativeReady) {
+            gpuOutput?.text = "Native library unavailable; Vulkan scan cannot run."
+            return
+        }
+        gpuOutput?.text = try {
+            nativeGetVulkanInfo()
+        } catch (e: Throwable) {
+            "Vulkan scan failed: ${e.javaClass.simpleName}: ${e.message}"
+        }
     }
 
     private fun openIsoPicker() {
