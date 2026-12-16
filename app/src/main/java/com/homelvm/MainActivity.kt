@@ -139,7 +139,8 @@ class MainActivity : Activity() {
         linux.addView(button("CHECK PRoot RUNTIME") {
             linuxStatus.text = LinuxRuntime.status(this)
         })
-        linux.addView(button("OPEN DEBIAN TERMINAL") { openLinuxTerminal() })\n        linux.addView(button("RUN LINUX SMOKE TEST") {
+        linux.addView(button("OPEN DEBIAN TERMINAL") { openLinuxTerminal() })
+        linux.addView(button("RUN LINUX SMOKE TEST") {
             LinuxRuntime.runSmokeTest(this) { output ->
                 runOnUiThread { linuxStatus.text = output }
             }
@@ -214,7 +215,7 @@ class MainActivity : Activity() {
         panel.addView(scroll)
         val input = EditText(this).apply {
             hint = "e.g. apt update"
-            singleLine = true
+            setSingleLine(true)
             setTextColor(Color.WHITE)
             setHintTextColor(muted)
         }
