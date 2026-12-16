@@ -91,7 +91,14 @@ object LinuxRuntime {
                                 entry.isFile -> {
                                     destination.parentFile?.mkdirs()
                                     BufferedOutputStream(FileOutputStream(destination)).use { out ->
-                                        tar.copyTo(out)
+                                        val buffer = ByteArray(64 * 1024)
+                                        var remaining = entry.size
+                                        while (remaining > 0) {
+                                            val count = tar.read(buffer, 0, minOf(buffer.size.toLong(), remaining).toInt())
+                                            check(count > 0) { "Unexpected end of rootfs archive" }
+                                            out.write(buffer, 0, count)
+                                            remaining -= count
+                                        }
                                     }
                                     destination.setExecutable((entry.mode and 0b001001001) != 0, false)
                                     destination.setReadable((entry.mode and 0b100100100) != 0, false)
