@@ -78,11 +78,11 @@ class MainActivity : Activity() {
         config.addView(text("Guest architecture", 13f, muted))
         config.addView(text("ARM64 (aarch64)", 18f, Color.WHITE, true))
         config.addView(text("Guest memory", 13f, muted))
-        memoryInfo = text("768 MB", 17f, Color.WHITE, true)
+        memoryInfo = text(initialLinuxMemoryMb().toString() + " MB", 17f, Color.WHITE, true)
         config.addView(memoryInfo)
         val memory = SeekBar(this).apply {
             max = 1280
-            progress = 512
+            progress = if (initialLinuxMemoryMb() <= 768) 512 else 768
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
                     guestMemoryMb = 256 + (value / 128) * 128
@@ -164,6 +164,12 @@ class MainActivity : Activity() {
     }
 
 
+    private fun initialLinuxMemoryMb(): Int {
+        val info = ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(info)
+        return if (info.totalMem <= 4831838208L) 768 else 1024
+    }
+
     private fun readDeviceProfile(): String {
         val memory = ActivityManager.MemoryInfo()
         (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
@@ -173,7 +179,7 @@ class MainActivity : Activity() {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
         val cores = Runtime.getRuntime().availableProcessors()
         val recommended = if (totalGb <= 4.5) "768 MB" else "1024 MB"
-        return "Device: $model\\nSoC: $hardware\\nArchitecture: $abi\\nCPU threads visible to Android: $cores\\nInstalled RAM: %.1f GB\\nRecommended Linux memory: $recommended\\nTarget graphics: Mali-G52-class / Android system driver".format(totalGb)
+        return "Device: $model\nSoC: $hardware\nArchitecture: $abi\nCPU threads visible to Android: $cores\nInstalled RAM: %.1f GB\nRecommended Linux memory: $recommended\nTarget graphics: Mali-G52-class / Android system driver".format(totalGb)
     }
 
     private fun scanVulkan() {
