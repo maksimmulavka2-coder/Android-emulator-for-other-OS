@@ -1,5 +1,5 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <application
+    <queries>\n        <package android:name="com.qubevm.main" />\n    </queries>\n    <application
         android:theme="@android:style/Theme.Material.NoActionBar"
         android:label="HomelVM"
         android:icon="@mipmap/ic_launcher"
