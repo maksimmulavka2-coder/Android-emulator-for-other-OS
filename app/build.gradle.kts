@@ -12,8 +12,8 @@ android {
         applicationId = "com.homelvm"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.2.0-alpha"
+        versionCode = 6
+        versionName = "0.2.1-gpu-alpha"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild { cmake { cppFlags += "-std=c++17" } }
     }
