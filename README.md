@@ -1,35 +1,48 @@
-# HomelVM — Android Emulator for Other OS
+# HOMELVM — Android Virtual Computer Lab
 
-HomelVM is an experimental Android-hosted computer emulator project.
+HOMELVM is an experimental ARM64 Android-hosted virtual machine project.
 
-## Project direction
-- Android ARM64 host.
-- Custom CPU emulator developed incrementally.
-- QEMU used as an independent reference implementation for differential testing.
-- Long-term goal: boot Linux and experiment with Windows guests.
+## Current milestone: 0.2.0-alpha
 
-## Current milestone: 0.1.0
-- Android application shell.
-- Native C++ HomelCPU interpreter.
-- Small educational 32-bit instruction set.
-- Self-test: compute 19 + 23, store/load the result, and verify 42.
-- GitHub Actions debug APK build.
+This alpha advances the Android application shell and adds:
+- Android Storage Access Framework ISO/image selection.
+- Persistable document read permission where supported by the provider.
+- ARM64 guest profile preview and configurable memory/CPU settings.
+- Existing native HomelCPU educational interpreter and self-test.
+- ARM64-only Android build configuration.
 
-**This milestone is not yet a Windows/Linux emulator.** It validates the project structure and the first custom CPU core.
+**Important:** this alpha does not boot an ISO or run Linux/Windows yet. The QEMU system-emulation engine, JNI bridge, guest display/serial console, virtual storage and networking still need to be integrated and tested. The Start Guest control is intentionally disabled rather than pretending that a VM can boot.
+
+## Device target
+
+- Android ARM64 host (tested build target: arm64-v8a).
+- Low-memory profile: 4 GB device RAM; VM memory setting is only a configuration preview until the QEMU engine is integrated.
+- No root requirement is assumed. On stock Android, hardware KVM acceleration is generally unavailable to ordinary apps, so a future QEMU backend must support software TCG.
 
 ## Architecture
-- Kotlin: Android UI and lifecycle.
-- C++17: CPU interpreter.
-- JNI: Kotlin/native bridge.
-- CMake + Android NDK: native build.
+
+- Kotlin: Android UI, document picker and lifecycle.
+- C++17/JNI: current educational HomelCPU interpreter.
+- Android NDK + CMake: native build.
 - GitHub Actions: cloud APK build.
-- QEMU reference backend: planned for a later milestone.
+- QEMU ARM64 system emulation: planned integration; not included in this alpha.
+- Vulkan: future capability detection and rendering work; no GPU acceleration is claimed yet.
 
 ## Build
+
 Push to `main` or run the workflow manually:
 Actions → HomelVM Android CI → Run workflow.
 
 The workflow produces `app-debug.apk` as an artifact.
 
-## License
-Project source: MIT. Third-party components retain their own licenses.
+## Next engineering gates
+
+1. Build and package a compatible QEMU aarch64-softmmu Android library.
+2. Add a JNI entry point and verify a minimal QEMU machine starts on-device.
+3. Boot a small ARM64 Linux kernel/initramfs before implementing arbitrary ISO boot.
+4. Add a guest console/display, virtual disk and networking.
+5. Measure Vulkan capabilities and add graphics acceleration only after correctness tests.
+
+## Licensing
+
+Project source: MIT. Third-party components retain their own licenses. QEMU is GPL-2.0; any future bundled QEMU build must include the required source, notices and license compliance.
