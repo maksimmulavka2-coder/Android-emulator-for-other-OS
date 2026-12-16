@@ -22,7 +22,7 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
-    kotlinOptions { jvmTarget = "17" }\n\n    dependencies {\n        implementation("org.apache.commons:commons-compress:1.27.1")\n        implementation("org.tukaani:xz:1.10")\n    }
+    kotlinOptions { jvmTarget = "17" }
 
     externalNativeBuild {
         cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" }
@@ -31,4 +31,9 @@ android {
         debug { isDebuggable = true }
         release { isMinifyEnabled = false }
     }
+}
+
+dependencies {
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("org.tukaani:xz:1.10")
 }
