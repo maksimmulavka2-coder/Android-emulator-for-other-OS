@@ -1,4 +1,4 @@
-name: HomelVM ARM64 ISO runtime
+name: HOMELVM Android ARM64 build
 
 on:
   workflow_dispatch:
@@ -9,74 +9,56 @@ permissions:
   contents: read
 
 concurrency:
-  group: homelvm-qemu-${{ github.ref }}
+  group: homelvm-build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  prepare-arm64-qemu-runtime:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Find latest official QubeVM ARM64 release asset
-        id: release
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fsSL https://api.github.com/repos/rhn-1k/QubeVM/releases/latest -o /tmp/release.json
-          URL="$(jq -r '[.assets[] | select(.name | test("android-arm64-v8a-release\\.apk$"))][0].browser_download_url // empty' /tmp/release.json)"
-          NAME="$(jq -r '[.assets[] | select(.name | test("android-arm64-v8a-release\\.apk$"))][0].name // empty' /tmp/release.json)"
-          DIGEST="$(jq -r '[.assets[] | select(.name | test("android-arm64-v8a-release\\.apk$"))][0].digest // empty' /tmp/release.json)"
-          TAG="$(jq -r '.tag_name' /tmp/release.json)"
-          test -n "$URL" || { echo "No ARM64 Android APK found in latest QubeVM release"; exit 1; }
-          echo "url=$URL" >> "$GITHUB_OUTPUT"
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-      - name: Download official ARM64 QEMU runtime
-        shell: bash
-        run: |
-          set -euo pipefail
-          curl -fL "${{ steps.release.outputs.url }}" -o QubeVM-ARM64.apk
-          if [ -n "${{ steps.release.outputs.digest }}" ]; then
-            EXPECTED="${{ steps.release.outputs.digest }}"
-            ACTUAL="sha256:$(sha256sum QubeVM-ARM64.apk | cut -d' ' -f1)"
-            test "$EXPECTED" = "$ACTUAL" || { echo "Release SHA-256 mismatch"; exit 1; }
-          fi
-          file QubeVM-ARM64.apk
-          sha256sum QubeVM-ARM64.apk | tee SHA256SUMS.txt
-      - name: Upload QEMU runtime artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: QubeVM-ARM64-ISO-runtime-${{ steps.release.outputs.tag }}
-          path: |
-            QubeVM-ARM64.apk
-            SHA256SUMS.txt
-          if-no-files-found: error
-          retention-days: 14
-
   build-homelvm-app:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout HOMELVM
         uses: actions/checkout@v4
+
+      - name: Download Android ARM64 PRoot runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/proot
+          curl -fL --retry 3 \
+            https://github.com/ahmed-alnassif/proot/releases/download/v26.10.08-a179d3e/proot-aarch64.zip \
+            -o /tmp/proot-aarch64.zip
+          echo "d621d71fb68bf07accbada37ffc4208cf4a963eed70916ee68f848cbd9555cc3  /tmp/proot-aarch64.zip" | sha256sum -c -
+          unzip -q /tmp/proot-aarch64.zip -d app/src/main/assets/proot
+          echo "Bundled PRoot files:"
+          find app/src/main/assets/proot -type f -maxdepth 4 -print
+          test -f app/src/main/assets/proot/proot
+          chmod 755 app/src/main/assets/proot/proot
+          find app/src/main/assets/proot/loader -type f -exec chmod 755 {} \; || true
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+
       - name: Install Android build components
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
       - name: Build HOMELVM debug APK
         run: gradle --no-daemon assembleDebug
+
       - name: Upload HOMELVM debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: HOMELVM-debug-APK
+          name: HOMELVM-PRoot-ARM64-debug-APK
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
