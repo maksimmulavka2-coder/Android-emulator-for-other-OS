@@ -64,7 +64,7 @@ class MainActivity : Activity() {
         deviceProfileInfo = text(readDeviceProfile(), 13f, muted)
         deviceCard.addView(deviceProfileInfo)
         page.addView(deviceCard)
-        page.addView(text("Your portable ARM64 virtual machine workspace.", 14f, muted))
+        page.addView(text("Your portable ARM64 Linux workspace.", 14f, muted))
 
         page.addView(section("01  •  INSTALLATION IMAGE"))
         val isoCard = card()
@@ -77,13 +77,13 @@ class MainActivity : Activity() {
         val config = card()
         config.addView(text("QEMU engine", 17f, Color.WHITE, true))
         config.addView(text(
-            "HOMELVM uses QubeVM as the first QEMU engine bridge. It supports full virtual machines and ISO boot. The engine runs as a separate Android app in this integration stage; choose the ISO inside QubeVM.",
+            "QEMU system emulation is a separate mode for bootable guest images. The current bridge opens QubeVM when it is installed; HOMELVM does not yet embed or launch QEMU itself.",
             13f, muted
         ))
         config.addView(button("OPEN QEMU ENGINE") { openQubeVmEngine() })
         config.addView(text("Guest architecture", 13f, muted))
         config.addView(text("ARM64 (aarch64)", 18f, Color.WHITE, true))
-        config.addView(text("Guest memory", 13f, muted))
+        config.addView(text("Guest memory (profile only)", 13f, muted))
         memoryInfo = text(initialLinuxMemoryMb().toString() + " MB", 17f, Color.WHITE, true)
         config.addView(memoryInfo)
         val memory = SeekBar(this).apply {
@@ -105,7 +105,6 @@ class MainActivity : Activity() {
         config.addView(text("Linux userspace shares the phone CPU directly. PRoot mode does not create fake virtual cores.", 12f, muted))
         page.addView(config)
 
-
         page.addView(section("03  •  GPU & GRAPHICS BACKEND"))
         val gpu = card()
         gpu.addView(text("Android system GPU driver", 17f, Color.WHITE, true))
@@ -117,18 +116,18 @@ class MainActivity : Activity() {
         gpu.addView(gpuOutput)
         gpu.addView(button("SCAN VULKAN DEVICE") { scanVulkan() })
         gpu.addView(text(
-            "Planned guest acceleration: virtio-gpu + Venus (Vulkan), if host memory sharing and required extensions are supported. OpenGL ES and software rendering remain compatibility fallbacks.",
+            "Vulkan host detection is diagnostic only; it does not mean Linux desktop or guest 3D acceleration is active. OpenGL ES and software rendering remain compatibility paths.",
             12f, muted
         ))
         page.addView(gpu)
 
-        page.addView(section("04  •  UBUNTU ARM64 RUNTIME"))
+        page.addView(section("04  •  DEBIAN ARM64 RUNTIME"))
         val linux = card()
-        linux.addView(text("PRoot userspace • Ubuntu 14.04 ARM64 target", 17f, Color.WHITE, true))
-        linux.addView(text("Import an Ubuntu 14.04 ARM64 rootfs archive (.tar.xz). PRoot is bundled into the APK automatically. This runs Ubuntu userspace on Android; it does not boot an ISO as a virtual machine.", 13f, muted))
+        linux.addView(text("PRoot userspace • Debian ARM64", 17f, Color.WHITE, true))
+        linux.addView(text("Import a Debian ARM64 rootfs archive (.tar.xz) and an Android ARM64 PRoot executable. This runs Linux userspace on the Android kernel; it does not boot an ISO or install a separate Linux kernel.", 13f, muted))
         val linuxStatus = text(LinuxRuntime.status(this), 12f, muted)
         linux.addView(linuxStatus)
-        linux.addView(button("IMPORT UBUNTU 14.04 ROOTFS (.TAR.XZ)") {
+        linux.addView(button("IMPORT DEBIAN ARM64 ROOTFS (.TAR.XZ)") {
             val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/x-xz"
@@ -145,7 +144,7 @@ class MainActivity : Activity() {
         linux.addView(button("CHECK PRoot RUNTIME") {
             linuxStatus.text = LinuxRuntime.status(this)
         })
-        linux.addView(button("RUN UBUNTU / LINUX SMOKE TEST") {
+        linux.addView(button("RUN LINUX SMOKE TEST") {
             LinuxRuntime.runSmokeTest(this) { output ->
                 runOnUiThread { linuxStatus.text = output }
             }
@@ -156,22 +155,22 @@ class MainActivity : Activity() {
         val engine = card()
         engine.addView(text("HomeCoreX11 • Embedded X server", 17f, accent, true))
         engine.addView(text(
-            "Device target: Vivo Y03-class hardware with MediaTek Helio G85 (ARM64) and Mali-G52 MC2. HomeCore will run a lightweight ARM64 userspace; HomeCoreX11 will render its X11 desktop inside this app. Termux and Termux:X11 will not be required. Runtime components are not bundled yet.",
+            "Target: Vivo Y03-class ARM64 hardware with MediaTek Helio G85 and Mali-G52 MC2. HomeCore will manage the private Linux userspace; HomeCoreX11 will host the X11 display and input bridge inside this app. The X server and host adapter are not bundled in this build yet.",
             13f, muted
         ))
         engine.addView(text(
-            "Vivo profile: conservative memory use, lightweight window manager first, 2D rendering first. Mali GPU acceleration will be tested separately; Vulkan detection alone does not enable desktop acceleration. QEMU ISO boot is a later, separate mode.",
+            "Initial profile: lightweight X11 terminal and window manager, conservative memory use, and 2D rendering first. Mali acceleration will be tested separately after the display path works.",
             12f, muted
         ))
-        val start = button("START HOMECOREX11 — ENGINE IN DEVELOPMENT") {
-            Toast.makeText(this, "HomeCoreX11 is being integrated; Linux desktop is not available in this build yet.", Toast.LENGTH_LONG).show()
+        val start = button("HOMECOREX11 — NOT READY YET") {
+            Toast.makeText(this, "HomeCoreX11 is not installed in this build yet.", Toast.LENGTH_LONG).show()
         }
         start.isEnabled = false
         start.alpha = 0.55f
         engine.addView(start)
         page.addView(engine)
 
-        page.addView(section("05  •  HOMELCPU DIAGNOSTICS"))
+        page.addView(section("06  •  HOMELCPU DIAGNOSTICS"))
         val diagnostics = card()
         diagnostics.addView(text(
             if (nativeReady) "Native CPU library: LOADED" else "Native CPU library: UNAVAILABLE",
@@ -193,12 +192,11 @@ class MainActivity : Activity() {
         page.addView(diagnostics)
 
         page.addView(text(
-            "HOMELVM • HomeCoreX11 development build. The X11 engine and Linux userspace still need to be integrated and tested on-device.",
+            "HOMELVM • HomeCoreX11 integration is in progress. Linux userspace and X11 must pass device tests before desktop launch is enabled.",
             11f, muted
         ))
         setContentView(scroll)
     }
-
 
     private fun initialLinuxMemoryMb(): Int {
         val info = ActivityManager.MemoryInfo()
@@ -309,11 +307,11 @@ Target graphics: Mali-G52-class / Android system driver""".format(totalGb)
             cursor?.close()
         }
         val sizeText = size?.let { String.format("%.1f MB", it / 1048576.0) } ?: "size unavailable"
-        return "Selected image:
+        return """Selected image:
 $name
 $sizeText
 
-The file permission is saved when supported."
+The file permission is saved when supported."""
     }
 
     private fun section(value: String): TextView =
