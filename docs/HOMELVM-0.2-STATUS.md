@@ -1,27 +1,31 @@
-# HOMELVM 0.2.0-alpha engineering status
+# HOMELVM 0.2.1 GPU alpha — engineering status
 
-## Implemented in this alpha
-- Android document picker for ISO/image files.
-- Read access persisted when the selected document provider supports it.
-- VM configuration preview: ARM64 guest, 256–1536 MB memory selector, 1–4 virtual CPU selector.
-- Existing HomelCPU self-test retained.
-- App version advanced to 0.2.0-alpha.
+## Implemented
+- Android ISO/document picker.
+- ARM64 guest profile and memory/CPU configuration preview.
+- Existing HomelCPU educational self-test.
+- Native Vulkan loader and physical-device enumeration.
+- GPU name, vendor/device IDs, Vulkan API/driver version reporting.
+- Preliminary checks for external-memory DMA-BUF, DRM format modifier and foreign queue family extensions.
+- Android NDK linkage to the system Vulkan loader.
 
 ## Not implemented
-- QEMU system emulator library.
-- QEMU JNI bridge and machine lifecycle.
-- Guest kernel/initramfs boot.
-- ISO boot firmware/UEFI.
-- Virtual disk backend.
-- Guest display, input, audio or networking.
-- Vulkan guest graphics acceleration.
+- QEMU system emulator or JNI VM lifecycle.
+- Guest Linux boot, ISO boot firmware, virtual disk or networking.
+- virtio-gpu device, Venus/virglrenderer integration or guest GPU acceleration.
 
-The UI deliberately disables guest boot until the real engine is packaged and verified. Selecting an ISO currently records a document URI for a future engine; it does not execute or boot that file.
+The Vulkan panel measures host capabilities only. Passing the preliminary extension check is not proof that Venus will work. Guest boot remains disabled until QEMU is integrated and tested.
 
-## Integration order
-1. Produce a reproducible Android ARM64 QEMU system-emulation build with its complete dependency and license notices.
-2. Add a minimal JNI wrapper with safe start/stop lifecycle.
-3. Boot a known-good ARM64 Linux kernel + initramfs on the QEMU virt machine.
-4. Add persistent virtual disk and networking.
-5. Implement guest display/input.
-6. Evaluate Vulkan/virtio-gpu paths after a working CPU-only guest exists.
+## Graphics integration plan
+1. Use the Android system Mali driver; do not replace device kernel/firmware components.
+2. Probe Vulkan support and memory-sharing extensions.
+3. Build compatible QEMU + virglrenderer/Venus components for Android ARM64.
+4. Enable virtio-gpu Venus only after host and guest requirements pass.
+5. Retain OpenGL ES and software-rendering fallbacks.
+
+## VM integration plan
+1. Package QEMU aarch64-softmmu and required third-party notices/source.
+2. Add safe JNI start/stop lifecycle.
+3. Boot a small ARM64 Linux kernel + initramfs.
+4. Add guest display/input, virtual disk and networking.
+5. Test performance, thermals and memory pressure on the target phone.
