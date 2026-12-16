@@ -75,6 +75,12 @@ class MainActivity : Activity() {
 
         page.addView(section("02  •  VIRTUAL MACHINE"))
         val config = card()
+        config.addView(text("QEMU engine", 17f, Color.WHITE, true))
+        config.addView(text(
+            "HOMELVM uses QubeVM as the first QEMU engine bridge. It supports full virtual machines and ISO boot. The engine runs as a separate Android app in this integration stage; choose the ISO inside QubeVM.",
+            13f, muted
+        ))
+        config.addView(button("OPEN QEMU ENGINE") { openQubeVmEngine() })
         config.addView(text("Guest architecture", 13f, muted))
         config.addView(text("ARM64 (aarch64)", 18f, Color.WHITE, true))
         config.addView(text("Guest memory", 13f, muted))
@@ -209,13 +215,29 @@ class MainActivity : Activity() {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
         val cores = Runtime.getRuntime().availableProcessors()
         val recommended = if (totalGb <= 4.5) "768 MB" else "1024 MB"
-        return "Device: $model
+        return """Device: $model
 SoC: $hardware
 Architecture: $abi
 CPU threads visible to Android: $cores
 Installed RAM: %.1f GB
 Recommended Linux memory: $recommended
-Target graphics: Mali-G52-class / Android system driver".format(totalGb)
+Target graphics: Mali-G52-class / Android system driver""".format(totalGb)
+    }
+
+    private fun openQubeVmEngine() {
+        val packageName = "com.qubevm.main"
+        val launch = packageManager.getLaunchIntentForPackage(packageName)
+        if (launch != null) {
+            try {
+                startActivity(launch)
+                Toast.makeText(this, "QubeVM opened. Select your ISO inside its VM manager.", Toast.LENGTH_LONG).show()
+            } catch (t: Throwable) {
+                Toast.makeText(this, "Cannot open QubeVM: ${t.message}", Toast.LENGTH_LONG).show()
+            }
+        } else {
+            Toast.makeText(this, "QubeVM is not installed yet. Opening its official releases page.", Toast.LENGTH_LONG).show()
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/rhn-1k/QubeVM/releases")))
+        }
     }
 
     private fun scanVulkan() {
