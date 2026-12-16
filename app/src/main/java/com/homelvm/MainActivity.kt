@@ -1,7 +1,7 @@
 package com.homelvm
 
 import android.app.Activity
-import android.app.ActivityManager
+import android.app.ActivityManager\nimport android.app.AlertDialog
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.Color
@@ -12,7 +12,7 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
+import android.widget.Button\nimport android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -144,7 +144,7 @@ class MainActivity : Activity() {
         linux.addView(button("CHECK PRoot RUNTIME") {
             linuxStatus.text = LinuxRuntime.status(this)
         })
-        linux.addView(button("RUN LINUX SMOKE TEST") {
+        linux.addView(button("OPEN DEBIAN TERMINAL") { openLinuxTerminal() })\n        linux.addView(button("RUN LINUX SMOKE TEST") {
             LinuxRuntime.runSmokeTest(this) { output ->
                 runOnUiThread { linuxStatus.text = output }
             }
@@ -196,6 +196,59 @@ class MainActivity : Activity() {
             11f, muted
         ))
         setContentView(scroll)
+    }
+
+    private fun openLinuxTerminal() {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16), dp(12), dp(16), dp(8))
+        }
+        val output = TextView(this).apply {
+            text = "HOMELVM PRoot terminal\\nType Linux commands below.\\n"
+            textSize = 13f
+            setTextColor(Color.WHITE)
+            setPadding(dp(8), dp(8), dp(8), dp(8))
+        }
+        val scroll = ScrollView(this).apply {
+            addView(output)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(260)
+            )
+            setBackgroundColor(Color.rgb(8, 12, 20))
+        }
+        panel.addView(scroll)
+        val input = EditText(this).apply {
+            hint = "e.g. apt update"
+            singleLine = true
+            setTextColor(Color.WHITE)
+            setHintTextColor(muted)
+        }
+        val run = button("RUN COMMAND") {
+            val command = input.text.toString().trim()
+            if (command.isNotEmpty()) {
+                input.setText("")
+                output.append("\\n$ $command\\n")
+                LinuxRuntime.runCommand(this, command) { result ->
+                    output.append(result + "\\n")
+                    scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
+                }
+            }
+        }
+        panel.addView(input)
+        panel.addView(run)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle("Debian ARM64 • PRoot")
+            .setView(panel)
+            .setNegativeButton("CLOSE", null)
+            .create()
+        dialog.show()
+        dialog.window?.setLayout(
+            (resources.displayMetrics.widthPixels * 0.92).toInt(),
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        )
+        LinuxRuntime.runCommand(this, "printf 'Debian shell ready\\n'; id; pwd") { result ->
+            output.append(result + "\\n")
+        }
     }
 
     private fun initialLinuxMemoryMb(): Int {
