@@ -1,50 +1,46 @@
-# HOMELVM — Android Virtual Computer Lab
+# HOMELVM — Android Linux environment and virtual machine
 
-HOMELVM is an experimental ARM64 Android-hosted virtual machine project.
+HOMELVM is an experimental ARM64 Android project targeting two distinct execution modes.
 
-## Current milestone: 0.2.1 GPU alpha
+## Current development direction: 0.3.0 Native Linux + VM
 
-This alpha advances the Android application shell and adds:
-- Android Storage Access Framework ISO/image selection.
-- Persistable document read permission where supported by the provider.
-- ARM64 guest profile preview and configurable memory/CPU settings.
-- Existing native HomelCPU educational interpreter and self-test.
-- ARM64-only Android build configuration.
-- Native Vulkan loader and physical-device enumeration through the Android system driver.
-- Reporting of GPU name, Vulkan API/driver version and selected external-memory extensions.
+### Mode A — Native Linux userspace (primary target)
+- Debian ARM64 userspace running on the Android ARM64 CPU through PRoot.
+- No guest CPU emulation: ARM64 Linux programs execute using the Android kernel's ARM64 system-call interface as mediated by PRoot.
+- GUI target: X11 display integration compatible with the Termux:X11 approach.
+- This is a userspace environment, not a bootable ISO, separate kernel, or full virtual machine.
+- Requires a bundled Android-compatible PRoot runtime, Debian ARM64 root filesystem/bootstrap, process/session management, storage permissions, and an X server/display bridge. These are not yet integrated in the current APK.
 
-**Important:** this alpha does not boot an ISO or run Linux/Windows yet. The QEMU system-emulation engine, JNI bridge, guest display/serial console, virtual storage and networking still need to be integrated and tested. The Start Guest control is intentionally disabled rather than pretending that a VM can boot.
+### Mode B — Full virtual machine (secondary target)
+- QEMU ARM64 system emulation for bootable guest kernels and disk images.
+- Expected to use software TCG on stock Android unless KVM is genuinely available.
+- QEMU, UEFI/firmware, guest boot, storage, display and networking are not yet integrated.
+
+## Graphics strategy
+- Native Linux GUI should first use an X11 display server path; ordinary 2D desktop drawing is not the same as accelerated 3D.
+- Use Android's installed GPU driver; never replace protected Mali kernel/firmware components.
+- Vulkan host capability detection exists in the current native code.
+- Guest Vulkan acceleration through virtio-gpu Venus is a later, separate milestone and must not be claimed until verified.
+- Keep OpenGL ES and software-rendering fallbacks where supported.
+
+## Current APK status
+The current APK is a UI/diagnostics prototype. It can select an image file, preview VM settings, run the HomelCPU educational self-test, and query host Vulkan devices. It does not yet start Debian, PRoot, X11, or QEMU.
 
 ## Device target
+- Android ARM64, including Vivo Y03-class hardware.
+- Memory pressure is important on 4 GB devices. Initial Debian profile should be lightweight (CLI first; XFCE later).
+- No root access assumed.
 
-- Android ARM64 host (tested build target: arm64-v8a).
-- Low-memory profile: 4 GB device RAM; VM memory setting is only a configuration preview until the QEMU engine is integrated.
-- No root requirement is assumed. On stock Android, hardware KVM acceleration is generally unavailable to ordinary apps, so a future QEMU backend must support software TCG.
-
-## Architecture
-
-- Kotlin: Android UI, document picker and lifecycle.
-- C++17/JNI: current educational HomelCPU interpreter.
-- Android NDK + CMake: native build.
-- GitHub Actions: cloud APK build.
-- QEMU ARM64 system emulation: planned integration; not included in this alpha.
-- Vulkan: host capability probe is implemented. Guest GPU acceleration is not yet implemented.
+## Next implementation milestones
+1. Build and package a tested Android ARM64 PRoot runtime and verify a minimal Debian ARM64 shell.
+2. Bootstrap and persist a Debian ARM64 root filesystem; implement start/stop/session cleanup.
+3. Add X11 display integration and test a lightweight desktop before XFCE.
+4. Add audio, clipboard, shared storage and networking.
+5. Separately integrate QEMU ARM64 system emulation and boot a minimal guest kernel.
+6. Evaluate Vulkan/virglrenderer/Venus acceleration only after the native Linux and QEMU paths work.
 
 ## Build
+GitHub Actions builds the Android APK for arm64-v8a.
 
-Push to `main` or run the workflow manually:
-Actions → HomelVM Android CI → Run workflow.
-
-The workflow produces `app-debug.apk` as an artifact.
-
-## Next engineering gates
-
-1. Build and package a compatible QEMU aarch64-softmmu Android library.
-2. Add a JNI entry point and verify a minimal QEMU machine starts on-device.
-3. Boot a small ARM64 Linux kernel/initramfs before implementing arbitrary ISO boot.
-4. Add a guest console/display, virtual disk and networking.
-5. Validate virtio-gpu Venus/virglrenderer compatibility on the phone; keep OpenGL ES and software fallbacks.
-
-## Graphics strategy\n\nHOMELVM uses the GPU driver already supplied by Android and does not replace protected Mali kernel/firmware components. Vulkan is the preferred host API; OpenGL ES and software rendering are fallbacks. The current probe checks host Vulkan support and selected Venus-related extensions, but this is not a full compatibility test. Real guest acceleration still requires QEMU, virtio-gpu, virglrenderer/Venus, memory sharing and guest kernel support.\n\n## Licensing
-
-Project source: MIT. Third-party components retain their own licenses. QEMU is GPL-2.0; any future bundled QEMU build must include the required source, notices and license compliance.
+## Licensing
+Project source: MIT. PRoot, Debian, QEMU and any other bundled third-party components retain their own licenses and notices. Any redistribution must include required license texts and corresponding source where applicable.
