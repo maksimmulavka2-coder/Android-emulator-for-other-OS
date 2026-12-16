@@ -5,12 +5,17 @@ on:
   push:
     branches: [ "main" ]
 
+concurrency:
+  group: homelvm-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-debug-apk:
     runs-on: ubuntu-latest
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle
     steps:
       - uses: actions/checkout@v4
 
@@ -21,7 +26,7 @@ jobs:
 
       - name: Accept licenses and install Android build tools
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platform-tools" "platforms;android-35" "ndk;27.0.12077973" "cmake;3.22.1"
 
       - name: Install Gradle
@@ -30,8 +35,35 @@ jobs:
           unzip -q /tmp/gradle.zip -d /tmp
           echo "/tmp/gradle-8.9/bin" >> "$GITHUB_PATH"
 
-      - name: Build debug APK
-        run: gradle --no-daemon :app:assembleDebug
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            .gradle/caches
+            .gradle/wrapper
+          key: homelvm-gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            homelvm-gradle-${{ runner.os }}-
+
+      - name: Build debug APK (retry transient Maven rate limits)
+        shell: bash
+        run: |
+          set +e
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt/3"
+            gradle --no-daemon --max-workers=2 --refresh-dependencies :app:assembleDebug
+            result=$?
+            if [ "$result" -eq 0 ]; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Build failed (possibly Maven HTTP 429). Retrying in $delay seconds..."
+              sleep "$delay"
+            fi
+          done
+          echo "Gradle build failed after 3 attempts."
+          exit "$result"
 
       - uses: actions/upload-artifact@v4
         with:
