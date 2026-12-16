@@ -112,19 +112,19 @@ class MainActivity : Activity() {
         ))
         page.addView(gpu)
 
-        page.addView(section("04  •  LINUX EXECUTION MODES"))
+        page.addView(section("04  •  HOMECOREX11 DESKTOP"))
         val engine = card()
-        engine.addView(text("Native Linux (PRoot + X11)", 17f, accent, true))
+        engine.addView(text("HomeCoreX11 • Embedded X server", 17f, accent, true))
         engine.addView(text(
-            "Planned primary mode: run ARM64 Debian userspace directly on the Android CPU through PRoot, with a Termux:X11-compatible display. This avoids emulating the CPU, but it is not a bootable ISO or a separate Linux kernel. The PRoot runtime and X11 bridge are not bundled in this build.",
+            "Standalone target: HomeCore starts a private ARM64 Linux userspace; HomeCoreX11 provides the X11 server and renders its desktop inside this app. Termux and the separate Termux:X11 app will not be required. The embedded X server and Linux runtime are not bundled in this build yet.",
             13f, muted
         ))
         engine.addView(text(
-            "QEMU remains the separate full-virtualization mode for bootable disk images. It is not integrated yet. Host Vulkan detection is available, but guest GPU acceleration is not active.",
+            "First target: a lightweight Linux desktop with touch, keyboard, scaling and clean start/stop. QEMU bootable ISO support is a separate later mode. Host Vulkan detection does not mean Linux desktop GPU acceleration is active.",
             12f, muted
         ))
-        val start = button("LINUX ENVIRONMENT — NOT INTEGRATED YET") {
-            Toast.makeText(this, "PRoot/X11 runtime is not integrated in this alpha yet.", Toast.LENGTH_LONG).show()
+        val start = button("START HOMECOREX11 — ENGINE IN DEVELOPMENT") {
+            Toast.makeText(this, "HomeCoreX11 is being integrated; Linux desktop is not available in this build yet.", Toast.LENGTH_LONG).show()
         }
         start.isEnabled = false
         start.alpha = 0.55f
@@ -153,7 +153,7 @@ class MainActivity : Activity() {
         page.addView(diagnostics)
 
         page.addView(text(
-            "HOMELVM 0.3.0 DEVELOPMENT • Native Linux (PRoot/X11) is the primary target; QEMU is the optional full-VM target. Neither runtime is bundled yet.",
+            "HOMELVM • HomeCoreX11 development build. The X11 engine and Linux userspace still need to be integrated and tested on-device.",
             11f, muted
         ))
         setContentView(scroll)
