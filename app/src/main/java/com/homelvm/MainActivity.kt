@@ -1,7 +1,8 @@
 package com.homelvm
 
 import android.app.Activity
-import android.app.ActivityManager\nimport android.app.AlertDialog
+import android.app.ActivityManager
+import android.app.AlertDialog
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.Color
@@ -12,7 +13,8 @@ import android.os.Build
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
-import android.widget.Button\nimport android.widget.EditText
+import android.widget.Button
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -204,7 +206,7 @@ class MainActivity : Activity() {
             setPadding(dp(16), dp(12), dp(16), dp(8))
         }
         val output = TextView(this).apply {
-            text = "HOMELVM PRoot terminal\\nType Linux commands below.\\n"
+            text = "HOMELVM PRoot terminal\nType Linux commands below.\n"
             textSize = 13f
             setTextColor(Color.WHITE)
             setPadding(dp(8), dp(8), dp(8), dp(8))
@@ -227,9 +229,9 @@ class MainActivity : Activity() {
             val command = input.text.toString().trim()
             if (command.isNotEmpty()) {
                 input.setText("")
-                output.append("\\n$ $command\\n")
+                output.append("\n$ $command\n")
                 LinuxRuntime.runCommand(this, command) { result ->
-                    output.append(result + "\\n")
+                    output.append(result + "\n")
                     scroll.post { scroll.fullScroll(View.FOCUS_DOWN) }
                 }
             }
@@ -246,8 +248,8 @@ class MainActivity : Activity() {
             (resources.displayMetrics.widthPixels * 0.92).toInt(),
             LinearLayout.LayoutParams.WRAP_CONTENT
         )
-        LinuxRuntime.runCommand(this, "printf 'Debian shell ready\\n'; id; pwd") { result ->
-            output.append(result + "\\n")
+        LinuxRuntime.runCommand(this, "printf 'Debian shell ready\n'; id; pwd") { result ->
+            output.append(result + "\n")
         }
     }
 
