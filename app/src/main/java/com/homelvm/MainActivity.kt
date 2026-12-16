@@ -116,13 +116,13 @@ class MainActivity : Activity() {
         ))
         page.addView(gpu)
 
-        page.addView(section("04  •  DEBIAN ARM64 RUNTIME"))
+        page.addView(section("04  •  UBUNTU ARM64 RUNTIME"))
         val linux = card()
-        linux.addView(text("PRoot userspace • Debian ARM64", 17f, Color.WHITE, true))
-        linux.addView(text("Import a Debian ARM64 rootfs archive (.tar.xz). This prepares the filesystem inside the app sandbox; it does not boot an ISO or install a second operating system.", 13f, muted))
+        linux.addView(text("PRoot userspace • Ubuntu 14.04 ARM64 target", 17f, Color.WHITE, true))
+        linux.addView(text("Import an Ubuntu 14.04 ARM64 rootfs archive (.tar.xz). PRoot is bundled into the APK automatically. This runs Ubuntu userspace on Android; it does not boot an ISO as a virtual machine.", 13f, muted))
         val linuxStatus = text(LinuxRuntime.status(this), 12f, muted)
         linux.addView(linuxStatus)
-        linux.addView(button("IMPORT DEBIAN ROOTFS (.TAR.XZ)") {
+        linux.addView(button("IMPORT UBUNTU 14.04 ROOTFS (.TAR.XZ)") {
             val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
                 type = "application/x-xz"
@@ -139,7 +139,7 @@ class MainActivity : Activity() {
         linux.addView(button("CHECK PRoot RUNTIME") {
             linuxStatus.text = LinuxRuntime.status(this)
         })
-        linux.addView(button("RUN DEBIAN SMOKE TEST") {
+        linux.addView(button("RUN UBUNTU / LINUX SMOKE TEST") {
             LinuxRuntime.runSmokeTest(this) { output ->
                 runOnUiThread { linuxStatus.text = output }
             }
