@@ -1,31 +1,36 @@
-# HOMELVM 0.2.1 GPU alpha — engineering status
+# HOMELVM 0.3.0 — execution architecture
 
-## Implemented
-- Android ISO/document picker.
-- ARM64 guest profile and memory/CPU configuration preview.
-- Existing HomelCPU educational self-test.
-- Native Vulkan loader and physical-device enumeration.
-- GPU name, vendor/device IDs, Vulkan API/driver version reporting.
-- Preliminary checks for external-memory DMA-BUF, DRM format modifier and foreign queue family extensions.
-- Android NDK linkage to the system Vulkan loader.
+## Important distinction
+HOMELVM will offer two different modes. PRoot is not QEMU and does not boot an ISO.
 
-## Not implemented
-- QEMU system emulator or JNI VM lifecycle.
-- Guest Linux boot, ISO boot firmware, virtual disk or networking.
-- virtio-gpu device, Venus/virglrenderer integration or guest GPU acceleration.
+## Mode A: Native Linux userspace (first priority)
+- Android host remains the kernel.
+- Debian ARM64 rootfs runs on the phone's ARM64 CPU.
+- PRoot mediates Linux userspace system calls; no guest CPU instruction emulation is needed for ARM64 binaries.
+- X11 display server integration is a separate component, following the Termux:X11 model.
+- Initial target is a minimal Debian ARM64 shell; desktop environment comes only after shell, filesystem, networking and process lifecycle are stable.
+- Needed components: Android-compatible PRoot binary and dependencies, rootfs bootstrap/download, persistent private storage, process supervisor, terminal/console, X11 bridge and cleanup.
 
-The Vulkan panel measures host capabilities only. Passing the preliminary extension check is not proof that Venus will work. Guest boot remains disabled until QEMU is integrated and tested.
+## Mode B: QEMU full virtual machine (second priority)
+- QEMU aarch64 system emulation, guest kernel, virtual hardware and bootable disk/ISO.
+- Stock Android target should assume software TCG unless KVM is verified.
+- QEMU is not currently included.
 
-## Graphics integration plan
-1. Use the Android system Mali driver; do not replace device kernel/firmware components.
-2. Probe Vulkan support and memory-sharing extensions.
-3. Build compatible QEMU + virglrenderer/Venus components for Android ARM64.
-4. Enable virtio-gpu Venus only after host and guest requirements pass.
-5. Retain OpenGL ES and software-rendering fallbacks.
+## Graphics
+- Native Linux 2D GUI first through X11.
+- Android system GPU driver remains untouched.
+- Vulkan probe reports host support only.
+- Venus/virtio-gpu guest acceleration is later work and is not currently active.
+- OpenGL ES/software fallback should be retained.
 
-## VM integration plan
-1. Package QEMU aarch64-softmmu and required third-party notices/source.
-2. Add safe JNI start/stop lifecycle.
-3. Boot a small ARM64 Linux kernel + initramfs.
-4. Add guest display/input, virtual disk and networking.
-5. Test performance, thermals and memory pressure on the target phone.
+## Current implementation status
+The APK is still a UI and diagnostics prototype. It does not currently run PRoot, Debian, X11 or QEMU. The UI labels these modes as not integrated, rather than claiming a working guest boot.
+
+## Implementation gates
+1. Package and test Android ARM64 PRoot runtime.
+2. Bootstrap Debian ARM64 rootfs and execute /bin/sh successfully.
+3. Add session lifecycle and persistent filesystem.
+4. Integrate X11 and test a basic graphical application.
+5. Add lightweight desktop (XFCE only if device resources allow).
+6. Integrate QEMU as an independent optional mode.
+7. Investigate GPU acceleration after basic modes are stable.
