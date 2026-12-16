@@ -161,14 +161,14 @@ object LinuxRuntime {
                 require(File(fs, "etc/os-release").isFile) {
                     "Debian rootfs is not installed. Import a Debian ARM64 .tar.xz archive first."
                 }
-                val loaderDir = File(packageDir(context), "loader")
+                val loaderFile = File(packageDir(context), "loader")
                 val script = commandText + "\n__hc_exit=\$?; printf '\n__HOMELVM_PWD__%s\n' \"\$PWD\"; exit \$__hc_exit"
                 val builder = ProcessBuilder(
                     binary.absolutePath, "-0", "--link2symlink", "-r", fs.absolutePath,
                     "-b", "/dev", "-b", "/proc", "-b", "/sys",
                     "-w", currentDirectory, "/bin/sh", "-lc", script
                 ).redirectErrorStream(true)
-                builder.environment()["PROOT_LOADER"] = File(loaderDir, "loader").absolutePath
+                builder.environment()["PROOT_LOADER"] = loaderFile.absolutePath
                 val process = builder.start()
                 val output = process.inputStream.bufferedReader().use { it.readText() }
                 val exit = process.waitFor()
@@ -204,7 +204,7 @@ object LinuxRuntime {
                     "cat /etc/os-release; echo; uname -m; echo 'HOMELVM_PROOT_OK'"
                 )
                 val builder = ProcessBuilder(command).redirectErrorStream(true)
-                builder.environment()["PROOT_LOADER"] = File(loaderDir, "loader").absolutePath
+                builder.environment()["PROOT_LOADER"] = loaderFile.absolutePath
                 val process = builder.start()
                 val output = process.inputStream.bufferedReader().use { it.readText() }
                 val exit = process.waitFor()
