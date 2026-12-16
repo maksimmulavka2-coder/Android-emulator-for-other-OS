@@ -46,3 +46,16 @@ The current Android app remains a UI and diagnostics prototype. The HomeCoreX11 
 - Termux:X11 project and setup model: https://github.com/termux/termux-x11
 - MagicDesk X11 embeddable native engine: https://github.com/mekhontsev/magicdesk-x11
 - MagicDesk embedded X11 integration notes: https://github.com/mekhontsev/magicdesk/blob/main/docs/x11.md
+
+## Vivo Y03 / MediaTek Helio G85 target profile
+
+The first physical-device target is Vivo Y03-class ARM64 hardware with MediaTek Helio G85 and Mali-G52 MC2. The app reads the actual model, SoC string, supported ABI, Android-visible CPU thread count and installed RAM at runtime instead of assuming every device has the same memory configuration.
+
+Initial tuning:
+- Start with a 768 MB Linux userspace memory budget on devices reporting about 4 GB RAM; use 1024 MB on devices with more memory.
+- Keep the initial desktop lightweight: X11 terminal + minimal window manager before XFCE.
+- Prefer 2D rendering initially. Mali acceleration is a separate experiment and must be measured on-device.
+- Do not reserve all CPU cores: PRoot workloads share Android's normal scheduler.
+- Do not advertise QEMU/KVM or Vulkan guest acceleration until independently verified on this phone.
+
+The app's device profile is informational. Android may report memory differently from the retail RAM label because of reserved memory and vendor configuration.
