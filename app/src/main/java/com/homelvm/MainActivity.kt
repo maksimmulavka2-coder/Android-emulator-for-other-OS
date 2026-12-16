@@ -1,12 +1,14 @@
 package com.homelvm
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.content.Intent
 import android.database.Cursor
 import android.graphics.Color
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.os.Build
 import android.provider.OpenableColumns
 import android.view.Gravity
 import android.view.View
@@ -25,8 +27,8 @@ class MainActivity : Activity() {
     private var cpuOutput: TextView? = null
     private var gpuOutput: TextView? = null
     private var nativeReady = false
-    private var guestMemoryMb = 1024
-    private var guestCores = 2
+    private var guestMemoryMb = 768
+    private var deviceProfileInfo: TextView? = null
 
     private external fun nativeRunCpuTest(): String
     private external fun nativeGetVulkanInfo(): String
@@ -56,7 +58,12 @@ class MainActivity : Activity() {
         }
 
         page.addView(text("HOMELVM", 30f, Color.WHITE, true))
-        page.addView(text("VIRTUAL COMPUTER LAB  •  0.2.1 GPU ALPHA", 12f, accent, true))
+        page.addView(text("VIRTUAL COMPUTER LAB  •  VIVO ARM64 PROFILE", 12f, accent, true))
+        page.addView(section("DEVICE PROFILE"))
+        val deviceCard = card()
+        deviceProfileInfo = text(readDeviceProfile(), 13f, muted)
+        deviceCard.addView(deviceProfileInfo)
+        page.addView(deviceCard)
         page.addView(text("Your portable ARM64 virtual machine workspace.", 14f, muted))
 
         page.addView(section("01  •  INSTALLATION IMAGE"))
@@ -71,11 +78,11 @@ class MainActivity : Activity() {
         config.addView(text("Guest architecture", 13f, muted))
         config.addView(text("ARM64 (aarch64)", 18f, Color.WHITE, true))
         config.addView(text("Guest memory", 13f, muted))
-        memoryInfo = text("1024 MB", 17f, Color.WHITE, true)
+        memoryInfo = text("768 MB", 17f, Color.WHITE, true)
         config.addView(memoryInfo)
         val memory = SeekBar(this).apply {
             max = 1280
-            progress = 768
+            progress = 512
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, value: Int, fromUser: Boolean) {
                     guestMemoryMb = 256 + (value / 128) * 128
@@ -86,13 +93,10 @@ class MainActivity : Activity() {
             })
         }
         config.addView(memory)
-        config.addView(text("Virtual CPU cores", 13f, muted))
-        cpuInfo = text("2 cores", 17f, Color.WHITE, true)
+        config.addView(text("CPU execution", 13f, muted))
+        cpuInfo = text("Native ARM64 • host scheduler", 15f, Color.WHITE, true)
         config.addView(cpuInfo)
-        config.addView(button("CHANGE CPU COUNT") {
-            guestCores = if (guestCores >= 4) 1 else guestCores + 1
-            cpuInfo?.text = "$guestCores cores"
-        })
+        config.addView(text("Linux userspace shares the phone CPU directly. PRoot mode does not create fake virtual cores.", 12f, muted))
         page.addView(config)
 
 
@@ -116,11 +120,11 @@ class MainActivity : Activity() {
         val engine = card()
         engine.addView(text("HomeCoreX11 • Embedded X server", 17f, accent, true))
         engine.addView(text(
-            "Standalone target: HomeCore starts a private ARM64 Linux userspace; HomeCoreX11 provides the X11 server and renders its desktop inside this app. Termux and the separate Termux:X11 app will not be required. The embedded X server and Linux runtime are not bundled in this build yet.",
+            "Device target: Vivo Y03-class hardware with MediaTek Helio G85 (ARM64) and Mali-G52 MC2. HomeCore will run a lightweight ARM64 userspace; HomeCoreX11 will render its X11 desktop inside this app. Termux and Termux:X11 will not be required. Runtime components are not bundled yet.",
             13f, muted
         ))
         engine.addView(text(
-            "First target: a lightweight Linux desktop with touch, keyboard, scaling and clean start/stop. QEMU bootable ISO support is a separate later mode. Host Vulkan detection does not mean Linux desktop GPU acceleration is active.",
+            "Vivo profile: conservative memory use, lightweight window manager first, 2D rendering first. Mali GPU acceleration will be tested separately; Vulkan detection alone does not enable desktop acceleration. QEMU ISO boot is a later, separate mode.",
             12f, muted
         ))
         val start = button("START HOMECOREX11 — ENGINE IN DEVELOPMENT") {
@@ -157,6 +161,19 @@ class MainActivity : Activity() {
             11f, muted
         ))
         setContentView(scroll)
+    }
+
+
+    private fun readDeviceProfile(): String {
+        val memory = ActivityManager.MemoryInfo()
+        (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
+        val totalGb = memory.totalMem / 1073741824.0
+        val model = "${Build.MANUFACTURER} ${Build.MODEL}".trim()
+        val hardware = if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else Build.HARDWARE
+        val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
+        val cores = Runtime.getRuntime().availableProcessors()
+        val recommended = if (totalGb <= 4.5) "768 MB" else "1024 MB"
+        return "Device: $model\\nSoC: $hardware\\nArchitecture: $abi\\nCPU threads visible to Android: $cores\\nInstalled RAM: %.1f GB\\nRecommended Linux memory: $recommended\\nTarget graphics: Mali-G52-class / Android system driver".format(totalGb)
     }
 
     private fun scanVulkan() {
