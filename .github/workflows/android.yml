@@ -45,6 +45,23 @@ jobs:
           restore-keys: |
             homelvm-gradle-${{ runner.os }}-
 
+      - name: Build PRoot for Android ARM64
+        shell: bash
+        run: |
+          set -euxo pipefail
+          NDK="$ANDROID_HOME/ndk/27.0.12077973"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p app/src/main/assets
+          curl -L --fail https://github.com/proot-me/proot/archive/refs/tags/v5.5.0.tar.gz -o /tmp/proot.tar.gz
+          mkdir -p /tmp/proot-src
+          tar -xzf /tmp/proot.tar.gz -C /tmp/proot-src --strip-components=1
+          cd /tmp/proot-src
+          ./configure --host=aarch64-linux-android CC="$TOOLCHAIN/aarch64-linux-android26-clang" --disable-python
+          make -j2
+          install -m 0755 src/proot "$GITHUB_WORKSPACE/app/src/main/assets/proot"
+          file "$GITHUB_WORKSPACE/app/src/main/assets/proot"
+          readelf -h "$GITHUB_WORKSPACE/app/src/main/assets/proot" | grep -E 'AArch64|ARM'
+
       - name: Build debug APK (retry transient Maven rate limits)
         shell: bash
         run: |
