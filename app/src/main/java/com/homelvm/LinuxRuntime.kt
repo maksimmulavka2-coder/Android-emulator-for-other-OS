@@ -151,6 +151,43 @@ object LinuxRuntime {
         }
     }
 
+    @Volatile private var currentDirectory = "/root"
+
+    fun runCommand(context: Context, commandText: String, callback: (String) -> Unit) {
+        worker.execute {
+            try {
+                val binary = ensureProot(context)
+                val fs = root(context)
+                require(File(fs, "etc/os-release").isFile) {
+                    "Debian rootfs is not installed. Import a Debian ARM64 .tar.xz archive first."
+                }
+                val loaderDir = File(packageDir(context), "loader")
+                val script = commandText + "\\n__hc_exit=\\$?; printf '\\n__HOMELVM_PWD__%s\\n' "\\$PWD; exit \\$__hc_exit"
+                val builder = ProcessBuilder(
+                    binary.absolutePath, "-0", "--link2symlink", "-r", fs.absolutePath,
+                    "-b", "/dev", "-b", "/proc", "-b", "/sys",
+                    "-w", currentDirectory, "/bin/sh", "-lc", script
+                ).redirectErrorStream(true)
+                builder.environment()["PROOT_LOADER"] = File(loaderDir, "loader").absolutePath
+                val process = builder.start()
+                val output = process.inputStream.bufferedReader().use { it.readText() }
+                val exit = process.waitFor()
+                val marker = "__HOMELVM_PWD__"
+                val markerAt = output.lastIndexOf(marker)
+                val clean = if (markerAt >= 0) output.substring(0, markerAt).trimEnd() else output.trimEnd()
+                if (markerAt >= 0) {
+                    val nextLine = output.substring(markerAt + marker.length).lineSequence().firstOrNull()?.trim()
+                    if (!nextLine.isNullOrBlank() && nextLine.startsWith("/")) currentDirectory = nextLine
+                }
+                main.post {
+                    callback(if (clean.isBlank()) "(no output, exit $exit)" else clean)
+                }
+            } catch (t: Throwable) {
+                main.post { callback("Command failed: ${t.javaClass.simpleName}: ${t.message}") }
+            }
+        }
+    }
+
     fun runSmokeTest(context: Context, callback: (String) -> Unit) {
         worker.execute {
             try {
