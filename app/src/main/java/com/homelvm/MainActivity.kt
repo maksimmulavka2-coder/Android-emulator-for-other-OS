@@ -120,7 +120,7 @@ class MainActivity : Activity() {
             13f, muted
         ))
         engine.addView(text(
-            "GPU acceleration: capability detection and renderer integration are not available in this alpha.",
+            "Host Vulkan detection is available in the GPU panel. Guest graphics acceleration still awaits QEMU and virtio-gpu integration.",
             12f, muted
         ))
         val start = button("GUEST BOOT — NOT AVAILABLE YET") {
