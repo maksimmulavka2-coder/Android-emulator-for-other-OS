@@ -126,7 +126,7 @@ class MainActivity : Activity() {
         page.addView(section("04  •  DEBIAN ARM64 RUNTIME"))
         val linux = card()
         linux.addView(text("PRoot userspace • Debian ARM64", 17f, Color.WHITE, true))
-        linux.addView(text("Import a Debian ARM64 rootfs archive (.tar.xz) and an Android ARM64 PRoot executable. This runs Linux userspace on the Android kernel; it does not boot an ISO or install a separate Linux kernel.", 13f, muted))
+        linux.addView(text("The ARM64 PRoot engine is bundled inside this APK. Import only a Debian ARM64 rootfs archive (.tar.xz). Linux userspace runs on the Android kernel; this does not boot an ISO or install a separate Linux kernel.", 13f, muted))
         val linuxStatus = text(LinuxRuntime.status(this), 12f, muted)
         linux.addView(linuxStatus)
         linux.addView(button("IMPORT DEBIAN ARM64 ROOTFS (.TAR.XZ)") {
@@ -135,13 +135,6 @@ class MainActivity : Activity() {
                 type = "application/x-xz"
             }
             startActivityForResult(pick, REQUEST_ROOTFS)
-        })
-        linux.addView(button("IMPORT ANDROID ARM64 PROOT BINARY") {
-            val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "*/*"
-            }
-            startActivityForResult(pick, REQUEST_PROOT)
         })
         linux.addView(button("CHECK PRoot RUNTIME") {
             linuxStatus.text = LinuxRuntime.status(this)
@@ -317,13 +310,6 @@ Target graphics: Mali-G52-class / Android system driver""".format(totalGb)
     @Deprecated("Uses the platform document picker for broad Android compatibility")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == REQUEST_PROOT && resultCode == RESULT_OK) {
-            val prootUri = data?.data ?: return
-            LinuxRuntime.installProot(this, prootUri) { message ->
-                runOnUiThread { Toast.makeText(this, message, Toast.LENGTH_LONG).show() }
-            }
-            return
-        }
         if (requestCode == REQUEST_ROOTFS && resultCode == RESULT_OK) {
             val rootfsUri = data?.data ?: return
             Toast.makeText(this, "Importing Debian rootfs…", Toast.LENGTH_LONG).show()
@@ -400,6 +386,5 @@ The file permission is saved when supported."""
     companion object {
         private const val REQUEST_ISO = 4201
         private const val REQUEST_ROOTFS = 4202
-        private const val REQUEST_PROOT = 4203
     }
 }
