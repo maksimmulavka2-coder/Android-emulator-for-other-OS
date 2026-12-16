@@ -209,7 +209,13 @@ class MainActivity : Activity() {
         val abi = Build.SUPPORTED_ABIS.firstOrNull() ?: "unknown"
         val cores = Runtime.getRuntime().availableProcessors()
         val recommended = if (totalGb <= 4.5) "768 MB" else "1024 MB"
-        return "Device: $model\nSoC: $hardware\nArchitecture: $abi\nCPU threads visible to Android: $cores\nInstalled RAM: %.1f GB\nRecommended Linux memory: $recommended\nTarget graphics: Mali-G52-class / Android system driver".format(totalGb)
+        return "Device: $model
+SoC: $hardware
+Architecture: $abi
+CPU threads visible to Android: $cores
+Installed RAM: %.1f GB
+Recommended Linux memory: $recommended
+Target graphics: Mali-G52-class / Android system driver".format(totalGb)
     }
 
     private fun scanVulkan() {
@@ -281,7 +287,11 @@ class MainActivity : Activity() {
             cursor?.close()
         }
         val sizeText = size?.let { String.format("%.1f MB", it / 1048576.0) } ?: "size unavailable"
-        return "Selected image:\n$name\n$sizeText\n\nThe file permission is saved when supported."
+        return "Selected image:
+$name
+$sizeText
+
+The file permission is saved when supported."
     }
 
     private fun section(value: String): TextView =
@@ -313,6 +323,7 @@ class MainActivity : Activity() {
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
     companion object {
-        private const val REQUEST_ISO = 4201\n        private const val REQUEST_ROOTFS = 4202
+        private const val REQUEST_ISO = 4201
+        private const val REQUEST_ROOTFS = 4202
     }
 }
