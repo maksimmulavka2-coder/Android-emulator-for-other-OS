@@ -162,7 +162,7 @@ object LinuxRuntime {
                     "Debian rootfs is not installed. Import a Debian ARM64 .tar.xz archive first."
                 }
                 val loaderDir = File(packageDir(context), "loader")
-                val script = commandText + "\\n__hc_exit=\\$?; printf '\\n__HOMELVM_PWD__%s\\n' "\\$PWD; exit \\$__hc_exit"
+                val script = commandText + "\n__hc_exit=\$?; printf '\n__HOMELVM_PWD__%s\n' \"\$PWD\"; exit \$__hc_exit"
                 val builder = ProcessBuilder(
                     binary.absolutePath, "-0", "--link2symlink", "-r", fs.absolutePath,
                     "-b", "/dev", "-b", "/proc", "-b", "/sys",
