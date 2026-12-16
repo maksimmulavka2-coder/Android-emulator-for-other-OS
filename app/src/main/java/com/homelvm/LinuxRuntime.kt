@@ -26,9 +26,25 @@ object LinuxRuntime {
     private fun root(context: Context) = File(context.filesDir, "linux/debian")
     private fun proot(context: Context) = File(context.filesDir, "linux/bin/proot")
 
+    private fun ensureBundledProot(context: Context): String? {
+        val target = proot(context)
+        if (target.isFile && target.canExecute()) return null
+        return try {
+            target.parentFile?.mkdirs()
+            context.assets.open("proot").use { input ->
+                FileOutputStream(target).use { output -> input.copyTo(output) }
+            }
+            check(target.setExecutable(true, true) || target.canExecute()) { "Cannot mark bundled PRoot executable" }
+            null
+        } catch (t: Throwable) {
+            "Bundled PRoot unavailable: ${t.message}"
+        }
+    }
+
     fun status(context: Context): String {
         val fs = root(context)
         val binary = proot(context)
+        val bundleError = ensureBundledProot(context)
         return buildString {
             append("Debian rootfs: ")
             append(if (File(fs, "etc/os-release").isFile) "IMPORTED" else "NOT INSTALLED")
@@ -125,6 +141,8 @@ object LinuxRuntime {
     fun runSmokeTest(context: Context, callback: (String) -> Unit) {
         worker.execute {
             try {
+                val bundleError = ensureBundledProot(context)
+                require(bundleError == null) { bundleError ?: "PRoot unavailable" }
                 val binary = proot(context)
                 val fs = root(context)
                 require(binary.isFile && binary.canExecute()) { "PRoot binary is missing. Import an Android ARM64 PRoot executable first." }
