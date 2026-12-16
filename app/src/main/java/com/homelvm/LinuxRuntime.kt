@@ -196,7 +196,7 @@ object LinuxRuntime {
                 require(File(fs, "etc/os-release").isFile) {
                     "Debian rootfs is not installed. Import the Debian ARM64 .tar.xz archive first."
                 }
-                val loaderDir = File(packageDir(context), "loader")
+                val loaderFile = File(packageDir(context), "loader")
                 val command = mutableListOf(
                     binary.absolutePath, "-0", "--link2symlink", "-r", fs.absolutePath,
                     "-b", "/dev", "-b", "/proc", "-b", "/sys",
