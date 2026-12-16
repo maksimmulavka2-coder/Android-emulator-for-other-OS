@@ -112,19 +112,19 @@ class MainActivity : Activity() {
         ))
         page.addView(gpu)
 
-        page.addView(section("04  •  VIRTUALIZATION ENGINE"))
+        page.addView(section("04  •  LINUX EXECUTION MODES"))
         val engine = card()
-        engine.addView(text("QEMU system engine", 17f, Color.WHITE, true))
+        engine.addView(text("Native Linux (PRoot + X11)", 17f, accent, true))
         engine.addView(text(
-            "Not bundled yet. The Android interface and ISO selection are ready; guest boot will be enabled after the ARM64 QEMU engine and its JNI bridge pass the build and device tests.",
+            "Planned primary mode: run ARM64 Debian userspace directly on the Android CPU through PRoot, with a Termux:X11-compatible display. This avoids emulating the CPU, but it is not a bootable ISO or a separate Linux kernel. The PRoot runtime and X11 bridge are not bundled in this build.",
             13f, muted
         ))
         engine.addView(text(
-            "Host Vulkan detection is available in the GPU panel. Guest graphics acceleration still awaits QEMU and virtio-gpu integration.",
+            "QEMU remains the separate full-virtualization mode for bootable disk images. It is not integrated yet. Host Vulkan detection is available, but guest GPU acceleration is not active.",
             12f, muted
         ))
-        val start = button("GUEST BOOT — NOT AVAILABLE YET") {
-            Toast.makeText(this, "QEMU engine is not integrated in this alpha.", Toast.LENGTH_LONG).show()
+        val start = button("LINUX ENVIRONMENT — NOT INTEGRATED YET") {
+            Toast.makeText(this, "PRoot/X11 runtime is not integrated in this alpha yet.", Toast.LENGTH_LONG).show()
         }
         start.isEnabled = false
         start.alpha = 0.55f
@@ -153,7 +153,7 @@ class MainActivity : Activity() {
         page.addView(diagnostics)
 
         page.addView(text(
-            "HOMELVM 0.2.1 GPU ALPHA • Vulkan host detection only. QEMU guest boot and accelerated guest rendering are not implemented yet.",
+            "HOMELVM 0.3.0 DEVELOPMENT • Native Linux (PRoot/X11) is the primary target; QEMU is the optional full-VM target. Neither runtime is bundled yet.",
             11f, muted
         ))
         setContentView(scroll)
