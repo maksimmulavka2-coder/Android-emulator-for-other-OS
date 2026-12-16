@@ -9,57 +9,71 @@ import java.io.BufferedOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files
-import java.nio.file.Path
 import java.nio.file.Paths
 import java.util.concurrent.Executors
 import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
 import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
 
 /**
- * App-private Debian ARM64 userspace manager.
- * PRoot is a userspace compatibility layer, not a hardware VM or ISO bootloader.
+ * Rootless Debian ARM64 runtime. PRoot runs Linux userspace on Android's
+ * existing kernel; it is not a virtual machine and does not boot an ISO.
  */
 object LinuxRuntime {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
 
-    private fun root(context: Context) = File(context.filesDir, "linux/debian")
-    private fun proot(context: Context) = File(context.filesDir, "linux/bin/proot")
+    private fun linuxDir(context: Context) = File(context.filesDir, "linux")
+    private fun root(context: Context) = File(linuxDir(context), "debian")
+    private fun packageDir(context: Context) = File(linuxDir(context), "proot")
+    private fun proot(context: Context) = File(packageDir(context), "proot")
 
-    private fun ensureBundledProot(context: Context): String? {
-        val target = proot(context)
-        if (target.isFile && target.canExecute()) return null
-        return try {
+    private fun copyAssetTree(context: Context, assetPath: String, target: File) {
+        val children = context.assets.list(assetPath) ?: emptyArray()
+        if (children.isEmpty()) {
             target.parentFile?.mkdirs()
-            context.assets.open("proot").use { input ->
+            context.assets.open(assetPath).use { input ->
                 FileOutputStream(target).use { output -> input.copyTo(output) }
             }
-            check(target.setExecutable(true, true) || target.canExecute()) { "Cannot mark bundled PRoot executable" }
-            null
-        } catch (t: Throwable) {
-            "Bundled PRoot unavailable: ${t.message}"
+            target.setExecutable(target.name == "proot" || target.name.startsWith("loader"), true)
+            return
         }
+        if (!target.exists()) target.mkdirs()
+        for (child in children) copyAssetTree(context, "$assetPath/$child", File(target, child))
+    }
+
+    private fun ensureProot(context: Context): File {
+        val binary = proot(context)
+        if (!binary.isFile || binary.length() == 0L) {
+            val bundled = context.assets.list("proot") ?: emptyArray()
+            require(bundled.isNotEmpty()) {
+                "This APK has no bundled PRoot. Rebuild from the latest GitHub Actions workflow."
+            }
+            packageDir(context).deleteRecursively()
+            copyAssetTree(context, "proot", packageDir(context))
+        }
+        check(binary.isFile && binary.length() > 0L) { "Bundled PRoot executable is missing" }
+        check(binary.setExecutable(true, true) || binary.canExecute()) { "Cannot make PRoot executable" }
+        return binary
     }
 
     fun status(context: Context): String {
-        val fs = root(context)
-        val binary = proot(context)
-        val bundleError = ensureBundledProot(context)
+        val binaryReady = runCatching { ensureProot(context).canExecute() }.getOrDefault(false)
+        val installed = File(root(context), "etc/os-release").isFile
         return buildString {
-            append("Debian rootfs: ")
-            append(if (File(fs, "etc/os-release").isFile) "IMPORTED" else "NOT INSTALLED")
-            append("\nPRoot executable: ")
-            append(if (binary.isFile && binary.canExecute()) "READY" else "MISSING")
-            append("\nExecution model: ARM64 userspace on Android kernel (no ISO boot)")
+            append("PRoot engine: ")
+            append(if (binaryReady) "BUNDLED / READY" else "MISSING")
+            append("\nDebian ARM64 rootfs: ")
+            append(if (installed) "INSTALLED" else "NOT INSTALLED")
+            append("\nExecution: ARM64 userspace on Android kernel")
+            if (!installed) append("\nNext: import a Debian ARM64 rootfs .tar.xz archive")
         }
     }
 
     fun installProot(context: Context, uri: Uri, callback: (String) -> Unit) {
         worker.execute {
             try {
-                val dir = File(context.filesDir, "linux/bin")
-                if (!dir.exists() && !dir.mkdirs()) error("Cannot create runtime directory")
                 val target = proot(context)
+                target.parentFile?.mkdirs()
                 context.contentResolver.openInputStream(uri).use { input ->
                     requireNotNull(input) { "Cannot open selected PRoot file" }
                     FileOutputStream(target).use { output -> input.copyTo(output) }
@@ -76,9 +90,9 @@ object LinuxRuntime {
 
     fun installRootfs(context: Context, uri: Uri, callback: (String) -> Unit) {
         worker.execute {
-            val staging = File(context.filesDir, "linux/debian-staging")
+            val staging = File(linuxDir(context), "debian-staging")
             try {
-                if (staging.exists()) staging.deleteRecursively()
+                staging.deleteRecursively()
                 check(staging.mkdirs()) { "Cannot create staging directory" }
                 context.contentResolver.openInputStream(uri).use { raw ->
                     requireNotNull(raw) { "Cannot open selected rootfs archive" }
@@ -93,8 +107,7 @@ object LinuxRuntime {
                                 entry.isDirectory -> destination.mkdirs()
                                 entry.isSymbolicLink -> {
                                     destination.parentFile?.mkdirs()
-                                    val link = Paths.get(entry.linkName)
-                                    Files.createSymbolicLink(destination.toPath(), link)
+                                    Files.createSymbolicLink(destination.toPath(), Paths.get(entry.linkName))
                                 }
                                 entry.isLink -> {
                                     val linked = File(staging, entry.linkName).canonicalFile
@@ -125,15 +138,15 @@ object LinuxRuntime {
                     }
                 }
                 check(File(staging, "etc/os-release").isFile) {
-                    "Archive is not a Debian/Linux root filesystem (etc/os-release missing)"
+                    "Archive is not a Linux root filesystem (etc/os-release missing)"
                 }
                 val target = root(context)
-                if (target.exists()) check(target.deleteRecursively()) { "Cannot replace old rootfs" }
+                target.deleteRecursively()
                 check(staging.renameTo(target)) { "Cannot finalize rootfs installation" }
-                main.post { callback("Debian ARM64 rootfs imported successfully.\n" + status(context)) }
+                main.post { callback("Debian rootfs installed.\n" + status(context)) }
             } catch (t: Throwable) {
                 staging.deleteRecursively()
-                main.post { callback("Rootfs import failed: ${t.message}") }
+                main.post { callback("Rootfs installation failed: ${t.message}") }
             }
         }
     }
@@ -141,27 +154,29 @@ object LinuxRuntime {
     fun runSmokeTest(context: Context, callback: (String) -> Unit) {
         worker.execute {
             try {
-                val bundleError = ensureBundledProot(context)
-                require(bundleError == null) { bundleError ?: "PRoot unavailable" }
-                val binary = proot(context)
+                val binary = ensureProot(context)
                 val fs = root(context)
-                require(binary.isFile && binary.canExecute()) { "PRoot binary is missing. Import an Android ARM64 PRoot executable first." }
-                require(File(fs, "etc/os-release").isFile) { "Debian rootfs is missing. Import a Debian ARM64 .tar.xz archive first." }
-                val command = listOf(
-                    binary.absolutePath, "-0", "-r", fs.absolutePath,
+                require(File(fs, "etc/os-release").isFile) {
+                    "Debian rootfs is not installed. Import the Debian ARM64 .tar.xz archive first."
+                }
+                val loaderDir = File(packageDir(context), "loader")
+                val command = mutableListOf(
+                    binary.absolutePath, "-0", "--link2symlink", "-r", fs.absolutePath,
                     "-b", "/dev", "-b", "/proc", "-b", "/sys",
                     "-w", "/root", "/bin/sh", "-lc",
                     "cat /etc/os-release; echo; uname -m; echo 'HOMELVM_PROOT_OK'"
                 )
-                val process = ProcessBuilder(command).redirectErrorStream(true).start()
+                val builder = ProcessBuilder(command).redirectErrorStream(true)
+                builder.environment()["PROOT_LOADER"] = File(loaderDir, "loader").absolutePath
+                val process = builder.start()
                 val output = process.inputStream.bufferedReader().use { it.readText() }
                 val exit = process.waitFor()
                 main.post {
-                    callback(if (exit == 0) "Debian PRoot smoke test: SUCCESS\n$output"
-                    else "Debian PRoot exited with code $exit\n$output")
+                    callback(if (exit == 0) "PRoot test: SUCCESS\n$output"
+                    else "PRoot exited with code $exit\n$output")
                 }
             } catch (t: Throwable) {
-                main.post { callback("Debian runtime not started: ${t.message}") }
+                main.post { callback("Linux runtime failed: ${t.javaClass.simpleName}: ${t.message}") }
             }
         }
     }
