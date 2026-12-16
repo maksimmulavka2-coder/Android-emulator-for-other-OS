@@ -4,10 +4,10 @@ HOMELVM is an experimental ARM64 Android project targeting two distinct executio
 
 ## Current development direction: 0.3.0 Native Linux + VM
 
-### Mode A — Native Linux userspace (primary target)
+### Mode A — Native Linux userspace + HomeCoreX11 (primary target)
 - Debian ARM64 userspace running on the Android ARM64 CPU through PRoot.
 - No guest CPU emulation: ARM64 Linux programs execute using the Android kernel's ARM64 system-call interface as mediated by PRoot.
-- GUI target: X11 display integration compatible with the Termux:X11 approach.
+- GUI target: HomeCoreX11, an embedded X server and Android display/input adapter. The separate Termux:X11 app will not be required.
 - This is a userspace environment, not a bootable ISO, separate kernel, or full virtual machine.
 - Requires a bundled Android-compatible PRoot runtime, Debian ARM64 root filesystem/bootstrap, process/session management, storage permissions, and an X server/display bridge. These are not yet integrated in the current APK.
 
@@ -34,10 +34,13 @@ The current APK is a UI/diagnostics prototype. It can select an image file, prev
 ## Next implementation milestones
 1. Build and package a tested Android ARM64 PRoot runtime and verify a minimal Debian ARM64 shell.
 2. Bootstrap and persist a Debian ARM64 root filesystem; implement start/stop/session cleanup.
-3. Add X11 display integration and test a lightweight desktop before XFCE.
+3. Integrate the reviewed HomeCoreX11 native engine and Android host adapter; test an X11 terminal before a lightweight desktop.
 4. Add audio, clipboard, shared storage and networking.
 5. Separately integrate QEMU ARM64 system emulation and boot a minimal guest kernel.
 6. Evaluate Vulkan/virglrenderer/Venus acceleration only after the native Linux and QEMU paths work.
+
+## HomeCoreX11 implementation notes
+See [docs/HOMECOREX11-INTEGRATION.md](docs/HOMECOREX11-INTEGRATION.md) for the engine evaluation, Android integration sequence, licensing checks and acceptance tests. The current APK still does not contain a working X server or Linux desktop.
 
 ## Build
 GitHub Actions builds the Android APK for arm64-v8a.
