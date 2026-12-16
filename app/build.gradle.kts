@@ -12,8 +12,8 @@ android {
         applicationId = "com.homelvm"
         minSdk = 26
         targetSdk = 35
-        versionCode = 9
-        versionName = "0.5.0-qemu-bridge-alpha"
+        versionCode = 10
+        versionName = "0.5.1-homecorex11-alpha"
         ndk { abiFilters += listOf("arm64-v8a") }
         externalNativeBuild { cmake { cppFlags += "-std=c++17" } }
     }
